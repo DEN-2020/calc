@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.googletagmanager.com/gtag/js; connect-src https://www.google-analytics.com/g/collect https://region1.google-analytics.com/g/collect; base-uri 'none'; form-action 'none'">
+  <title>FinCalc</title>
+</head>
+<body>
+<script>
+(() => {
+  const root = "https://den-2020.github.io/calc/";
+  if (location.href !== root + "ga4-frame.html" || window.origin !== "null" ||
+      parent === window || parent !== top || !window.fetch) return;
+
+  const id = "G-XKNYKLZH02";
+  const events = ["page_view", "calculator_open", "calculation_complete"];
+  let started = false;
+  function gtag() { window.dataLayer.push(arguments); }
+
+  function start() {
+    // The sandbox denies cookie access. Give only this document a stateless facade.
+    Object.defineProperty(document, "cookie", { get: () => "", set: () => {} });
+    const request = window.fetch.bind(window);
+    window.fetch = (url, options) => request(url, {
+      ...options, credentials: "omit", referrerPolicy: "no-referrer",
+    });
+    Object.defineProperty(navigator, "sendBeacon", { value: undefined });
+    window.XMLHttpRequest = undefined;
+    window.dataLayer = [];
+    window.gtag = gtag;
+    gtag("consent", "default", {
+      ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
+      analytics_storage: "denied",
+    });
+    gtag("set", {
+      send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+      page_location: root, page_referrer: "", page_title: "FinCalc",
+    });
+    gtag("js", new Date());
+    gtag("config", id, { send_page_view: false });
+    const tag = document.createElement("script");
+    tag.crossOrigin = "anonymous";
+    tag.referrerPolicy = "no-referrer";
+    tag.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+    document.head.append(tag);
+    started = true;
+  }
+
+  window.addEventListener("message", event => {
+    if (event.source !== parent || event.origin !== new URL(root).origin ||
+        !events.includes(event.data)) return;
+    if (!started) start();
+    gtag("event", event.data, {
+      send_to: id, page_location: root, page_referrer: "", page_title: "FinCalc",
+    });
+  });
+})();
+</script>
+</body>
+</html>

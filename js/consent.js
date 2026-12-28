@@ -6,29 +6,11 @@ const providers = {
 const destinations = [];
 if (providers.ga4.enabled === true && typeof providers.ga4.id === "string" &&
     /^G-[A-Z0-9]{6,16}$/.test(providers.ga4.id)) {
-  destinations.push({ label: "Google Analytics", id: providers.ga4.id, start: google });
+  destinations.push({ label: "Google Analytics", id: providers.ga4.id, frameURL: "ga4-frame.html" });
 }
 if (providers.metrika.enabled === true && typeof providers.metrika.id === "string" &&
     /^[1-9][0-9]{0,14}$/.test(providers.metrika.id)) {
   destinations.push({ label: "Яндекс Метрика", id: providers.metrika.id, start: yandex });
-}
-
-// These functions run inside separate opaque-origin frames, never in the calculator.
-// The parent sends only allowlisted event names.
-function google(id, root, load) {
-  window.dataLayer = [];
-  function gtag() { window.dataLayer.push(arguments); }
-  gtag("consent", "default", {
-    ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
-    analytics_storage: "denied",
-  });
-  gtag("js", new Date());
-  gtag("config", id, {
-    send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
-    page_location: root, page_referrer: "", page_title: "FinCalc",
-  });
-  load("https://www.googletagmanager.com/gtag/js?id=" + id);
-  return name => gtag("event", name, { send_to: id });
 }
 
 function yandex(id, root, load) {
@@ -180,13 +162,16 @@ function mount(footer, destination) {
       frame.hidden = true;
       frame.setAttribute("sandbox", "allow-scripts");
       frame.referrerPolicy = "no-referrer";
-      // Only local function source and validated public constants enter srcdoc.
-      const policy = metrika
-        ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://mc.yandex.ru/metrika/tag.js; connect-src https://mc.yandex.ru/watch/${destination.id} https://mc.yandex.com/watch/${destination.id}; base-uri https://den-2020.github.io/calc/; form-action 'none'">`
-        : "";
-      frame.srcdoc = '<!doctype html><meta name="referrer" content="no-referrer">' + policy +
-        '<base href="' + base + '"><script>(' + receive + ')(' + destination.start +
-        ',"' + destination.id + '","' + base + '")</script>';
+      if (metrika) {
+        const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://mc.yandex.ru/metrika/tag.js; connect-src https://mc.yandex.ru/watch/${destination.id} https://mc.yandex.com/watch/${destination.id}; base-uri https://den-2020.github.io/calc/; form-action 'none'">`;
+        frame.srcdoc = '<!doctype html><meta name="referrer" content="no-referrer">' + policy +
+          '<base href="' + base + '"><script>(' + receive + ')(' + destination.start +
+          ',"' + destination.id + '","' + base + '")</script>';
+      } else {
+        // gtag needs an HTTPS document, not about:srcdoc. Keep its origin opaque.
+        if ("credentialless" in frame) frame.credentialless = true;
+        frame.src = base + destination.frameURL;
+      }
       destination.frame = frame;
     }
     const frame = destination.frame;
@@ -197,7 +182,7 @@ function mount(footer, destination) {
         if (viewed) return;
         viewed = true;
       }
-      // Sandboxed srcdoc has opaque origin, so target this specific WindowProxy.
+      // Both sandboxes have opaque origins, so target this specific WindowProxy.
       frame.contentWindow?.postMessage(name, "*");
     }
     if (destination.ready === frame) post();
