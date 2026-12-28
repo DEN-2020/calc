@@ -13,7 +13,7 @@ if (providers.metrika.enabled === true && typeof providers.metrika.id === "strin
   destinations.push({ label: "Яндекс Метрика", id: providers.metrika.id, start: yandex });
 }
 
-function yandex(id, root, load) {
+function yandex(id, root, load, firstEvent) {
   // Inside the isolated document only: prohibit credential-bearing transports.
   if (!window.fetch) return () => {};
   const request = window.fetch.bind(window);
@@ -21,6 +21,12 @@ function yandex(id, root, load) {
     "goal://den-2020.github.io/calculation_complete"];
   window.fetch = (url, options) => {
     const target = new URL(url);
+    // In srcdoc, auto-init leaves the SDK's goal host empty. Only restore
+    // the two known goal names, never a page URL or the request destination.
+    const values = target.searchParams.getAll("page-url");
+    if (values.length !== 1) return Promise.reject(new Error("Missing or repeated page URL"));
+    if (values[0] === "goal:///calculator_open") target.searchParams.set("page-url", pages[1]);
+    if (values[0] === "goal:///calculation_complete") target.searchParams.set("page-url", pages[2]);
     if (!["https://mc.yandex.ru", "https://mc.yandex.com"].includes(target.origin) ||
         target.pathname !== "/watch/" + id || !pages.includes(target.searchParams.get("page-url")) ||
         options?.body || (options?.method && options.method !== "GET")) {
@@ -37,8 +43,9 @@ function yandex(id, root, load) {
   window.XMLHttpRequest = undefined;
   window.ym = function () { (window.ym.a ||= []).push(arguments); };
   window.ym.l = Date.now();
+  // A frame recreated after hiding or revocation may start with a goal, not a new view.
   window.ym(Number(id), "init", {
-    url: root, referrer: "", sendTitle: false, defer: true, disableYtm: true,
+    url: root, referrer: "", sendTitle: false, defer: firstEvent !== "page_view", disableYtm: true,
     accurateTrackBounce: false, trackLinks: false, trackHash: false,
     clickmap: false, webvisor: false, ecommerce: false, childIframe: false,
     disableFormAnalytics: true, disableWebsocket: true,
@@ -46,8 +53,7 @@ function yandex(id, root, load) {
   load("https://mc.yandex.ru/metrika/tag.js");
   // Automatic goals must also stay off in the counter settings.
   return name => {
-    if (name === "page_view") window.ym(Number(id), "hit", root, { referer: "", title: "" });
-    else window.ym(Number(id), "reachGoal", name);
+    if (name !== "page_view") window.ym(Number(id), "reachGoal", name);
   };
 }
 
@@ -62,7 +68,7 @@ function receive(start, id, root) {
       if (url === "https://mc.yandex.ru/metrika/tag.js") tag.crossOrigin = "anonymous";
       tag.src = url;
       document.head.append(tag);
-    });
+    }, event.data);
     send(event.data);
   });
 }
