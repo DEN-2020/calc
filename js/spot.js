@@ -352,6 +352,7 @@ ${riskHtml}
 `;
 
     drawSpotChart(entry, tp, sl);
+    window.finCalcCompleted?.();
   });
 }
 

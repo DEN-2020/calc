@@ -246,6 +246,7 @@
 
         container.classList.remove("hidden");
         recalcTotal();
+        window.finCalcCompleted?.();
     }
 
     function setupCardToggle() {

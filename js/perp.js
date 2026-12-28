@@ -305,6 +305,7 @@ function calcPerp() {
   `;
 
   drawPerpChart(entry, tp, sl);
+  window.finCalcCompleted?.();
 }
 
 const btnCalc = document.getElementById("btn-calc-perp");

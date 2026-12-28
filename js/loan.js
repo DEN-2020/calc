@@ -234,6 +234,7 @@
 
         box.innerHTML = html;
         box.classList.remove("hidden");
+        window.finCalcCompleted?.();
     }
 
     document.addEventListener("DOMContentLoaded", function () {

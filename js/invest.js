@@ -168,6 +168,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     drawChart(logs);
+    window.finCalcCompleted?.();
   }
 
   // -----------------------

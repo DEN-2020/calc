@@ -191,6 +191,7 @@ if (btn) {
       ruinProb,
       maxDDapprox,
     });
+    window.finCalcCompleted?.();
   });
 }
 
