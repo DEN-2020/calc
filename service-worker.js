@@ -2,7 +2,8 @@
    UNIVERSAL SERVICE WORKER
    ============================================================ */
 
-const CACHE_NAME = "profitcalc-v4";
+const CACHE_PREFIX = "fincalc:" + self.registration.scope + ":icons:";
+const CACHE_NAME = CACHE_PREFIX + "v1";
 
 /* STATIC FILES TO CACHE */
 const ASSETS = [
@@ -12,6 +13,7 @@ const ASSETS = [
   "./perp.html",
   "./strategy.html",
   "./invest.html",
+  "./car.html",
   
   /* CSS */
   "./css/main.css",
@@ -40,6 +42,9 @@ const ASSETS = [
   "./lang/fi.json",
   
   /* Icons */
+  "./icons/icon.svg",
+  "./icons/favicon-32.png",
+  "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-192.png",
@@ -61,7 +66,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then(keys =>
       Promise.all(
         keys.map(key => {
-          if (key !== CACHE_NAME) return caches.delete(key);
+          if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) return caches.delete(key);
         })
       )
     )
@@ -72,7 +77,7 @@ self.addEventListener("activate", (event) => {
 /* FETCH */
 self.addEventListener("fetch", (event) => {
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { cacheName: CACHE_NAME }).then((cached) => {
       return (
         cached ||
         fetch(event.request).then((resp) => {
